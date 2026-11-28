@@ -1,5 +1,6 @@
 import type { ParsedResult } from '../types/qr'
 import { getContextualActions } from './contextualActions'
+import { buildVCardFile, getVCardFilename } from './vcard'
 
 export function unesc(s: string) {
   return s.replace(/\\(.)/g, '$1')
@@ -58,7 +59,19 @@ export function parseQR(d: string): ParsedResult {
         f.push([names[mm[1]], mm[2].replace(/;/g, ' ').trim()])
       }
     })
-    return { type: 'Contacto', sub: 'Tarjeta vCard', fields: f, actions: [] }
+    return {
+      type: 'Contacto',
+      sub: 'Tarjeta vCard',
+      fields: f,
+      actions: [],
+      download: {
+        id: 'vcard-download',
+        label: 'Guardar como .vcf',
+        filename: getVCardFilename(t),
+        mimeType: 'text/vcard',
+        content: buildVCardFile(t),
+      },
+    }
   }
   if (/^mailto:/i.test(t)) {
     const rest = t.slice(7)

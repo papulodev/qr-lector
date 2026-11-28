@@ -18,11 +18,20 @@ export type ContextualAction = {
   target?: '_blank'
 }
 
+export type DownloadableResult = {
+  id: string
+  label: string
+  filename: string
+  mimeType: string
+  content: string
+}
+
 export type ParsedResult = {
   type: string
   sub: string
   fields: Array<[string, string]>
   actions: ContextualAction[]
+  download?: DownloadableResult
   link?: string
   notes?: string[]
 }

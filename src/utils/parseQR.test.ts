@@ -99,6 +99,14 @@ describe('parseQR', () => {
       expect(result.fields).toContainEqual(['Organización', 'Empresa SA'])
       expect(result.fields).toContainEqual(['Teléfono', '+5491112345678'])
       expect(result.fields).toContainEqual(['Correo', 'juan@empresa.com'])
+      expect(result.download).toEqual({
+        id: 'vcard-download',
+        label: 'Guardar como .vcf',
+        filename: 'Juan_Pérez.vcf',
+        mimeType: 'text/vcard',
+        content:
+          'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Juan Pérez\r\nORG:Empresa SA\r\nTEL:+5491112345678\r\nEMAIL:juan@empresa.com\r\nEND:VCARD\r\n',
+      })
     })
 
     it('parses vCard with URL and title', () => {
