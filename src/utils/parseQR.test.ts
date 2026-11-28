@@ -261,4 +261,22 @@ describe('parseQR', () => {
       expect(parseQR('GEO:1,2').type).toBe('Ubicación')
     })
   })
+
+  describe('contextual actions', () => {
+    it('exposes a direct action for phone, email and sms payloads', () => {
+      expect(parseQR('tel:+123').actions).toHaveLength(1)
+      expect(parseQR('mailto:test@example.com').actions).toHaveLength(1)
+      expect(parseQR('sms:+123').actions).toHaveLength(1)
+    })
+
+    it('exposes three map actions for geo payloads', () => {
+      expect(parseQR('geo:-34.6037,-58.3816').actions).toHaveLength(3)
+    })
+
+    it('exposes no actions for other payloads', () => {
+      expect(parseQR('https://example.com').actions).toEqual([])
+      expect(parseQR('WIFI:T:WPA;S:MiRed;;').actions).toEqual([])
+      expect(parseQR('texto suelto').actions).toEqual([])
+    })
+  })
 })
