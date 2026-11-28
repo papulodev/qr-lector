@@ -8,6 +8,7 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Section } from '@astryxdesign/core/Section'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import type { ParsedResult, QRResult } from '../types/qr'
+import { downloadTextFile } from '../utils/fileDownload'
 import { getHostname, isShortenedUrl } from '../utils/urlSafety'
 
 interface ResultPanelProps {
@@ -47,6 +48,7 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
 
   const isShort = parsed?.link ? isShortenedUrl(parsed.link) : false
   const copyStatus = [copied, linkCopied].filter(Boolean).join(' · ')
+  const download = parsed?.download
 
   return (
     <Section id="out" padding={5} aria-live="polite">
@@ -79,7 +81,7 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
               </MetadataList>
             )}
 
-            {parsed.actions.length > 0 && (
+            {(parsed.actions.length > 0 || download) && (
               <VStack gap={2}>
                 <Text type="label" color="secondary">Acciones rápidas</Text>
                 <HStack gap={2} wrap="wrap">
@@ -92,6 +94,13 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
                       rel={action.target ? 'noopener noreferrer' : undefined}
                     />
                   ))}
+                  {download && (
+                    <Button
+                      key={download.id}
+                      label={download.label}
+                      onClick={() => downloadTextFile(download.content, download.filename, download.mimeType)}
+                    />
+                  )}
                 </HStack>
               </VStack>
             )}
