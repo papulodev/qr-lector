@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinkProvider } from '@astryxdesign/core/Link'
 import { BrowserRouter, Link } from 'react-router-dom'
 import ResultPanel from './ResultPanel'
@@ -23,16 +23,21 @@ function resultFor(data: string): QRResult {
 describe('ResultPanel contextual actions', () => {
   let container: HTMLDivElement
   let root: Root
+  let clickSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
+    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      void this
+    })
   })
 
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+    clickSpy.mockRestore()
   })
 
   async function render(data: string) {
@@ -80,5 +85,20 @@ describe('ResultPanel contextual actions', () => {
     await render('texto suelto')
 
     expect(container.textContent).not.toContain('Acciones rápidas')
+  })
+
+  it('downloads the scanned vCard as a .vcf named after the contact', async () => {
+    await render('BEGIN:VCARD\nFN:Juan Pérez\nEND:VCARD')
+
+    const button = Array.from(container.querySelectorAll('button'))
+      .find((element) => element.textContent?.includes('Guardar como .vcf'))
+    expect(button).toBeDefined()
+
+    await act(async () => { button?.click() })
+
+    expect(clickSpy).toHaveBeenCalledOnce()
+    const anchor = clickSpy.mock.instances[0] as HTMLAnchorElement
+    expect(anchor.download).toBe('Juan_Pérez.vcf')
+    expect(decodeURIComponent(anchor.href)).toContain('VERSION:3.0')
   })
 })
