@@ -95,6 +95,7 @@ function QRGenerator() {
             <FormLayout>
               <Selector
                 label="Formato"
+                description="Elegí qué tipo de dato vas a guardar en el código QR."
                 options={formats}
                 value={format}
                 onChange={(value) => setFormat(value as QRFormat)}
@@ -103,6 +104,7 @@ function QRGenerator() {
               {format === 'url' && (
                 <TextInput
                   label="URL"
+                  description="Escribí la dirección web. Si no incluís https://, lo agregamos automáticamente."
                   type="url"
                   value={values.url}
                   placeholder="ejemplo.com/ruta"
@@ -114,6 +116,7 @@ function QRGenerator() {
               {format === 'text' && (
                 <TextArea
                   label="Texto"
+                  description="Cualquier texto libre: una frase, un código, una nota o un mensaje."
                   value={values.text}
                   onChange={(value) => update({ text: value })}
                 />
@@ -123,16 +126,19 @@ function QRGenerator() {
                 <>
                   <TextInput
                     label="Nombre de la red"
+                    description="SSID de la red, tal como aparece en la lista de Wi-Fi. Distingue mayúsculas y minúsculas."
                     value={values.wifi.ssid}
                     onChange={(value) => updateWiFi({ ssid: value })}
                   />
                   <TextInput
                     label="Contraseña"
+                    description="Clave de la red. No hace falta si elegís Sin contraseña."
                     value={values.wifi.password}
                     onChange={(value) => updateWiFi({ password: value })}
                   />
                   <Selector
                     label="Seguridad"
+                    description="Tipo de cifrado de la red. WPA/WPA2 es el más común."
                     options={[
                       { value: 'WPA', label: 'WPA/WPA2' },
                       { value: 'WEP', label: 'WEP' },
@@ -143,6 +149,7 @@ function QRGenerator() {
                   />
                   <CheckboxInput
                     label="Red oculta"
+                    description="Activalo si la red no aparece en la lista de redes disponibles."
                     value={values.wifi.hidden}
                     onChange={(checked) => updateWiFi({ hidden: checked })}
                   />
@@ -151,26 +158,27 @@ function QRGenerator() {
 
               {format === 'vcard' && (
                 <>
-                  <TextInput label="Nombre" value={values.vcard.name} onChange={(value) => updateVCard({ name: value })} />
-                  <TextInput label="Organización" value={values.vcard.organization} onChange={(value) => updateVCard({ organization: value })} />
-                  <TextInput label="Cargo" value={values.vcard.title} onChange={(value) => updateVCard({ title: value })} />
-                  <TextInput label="Teléfono" type="tel" value={values.vcard.phone} onChange={(value) => updateVCard({ phone: value })} />
-                  <TextInput label="Correo" type="email" value={values.vcard.email} onChange={(value) => updateVCard({ email: value })} />
-                  <TextInput label="Sitio web" type="url" value={values.vcard.website} onChange={(value) => updateVCard({ website: value })} />
+                  <TextInput label="Nombre" description="Nombre y apellido del contacto." value={values.vcard.name} onChange={(value) => updateVCard({ name: value })} />
+                  <TextInput label="Organización" description="Empresa o institución a la que pertenece el contacto." value={values.vcard.organization} onChange={(value) => updateVCard({ organization: value })} />
+                  <TextInput label="Cargo" description="Puesto del contacto, por ejemplo «Diseñador»." value={values.vcard.title} onChange={(value) => updateVCard({ title: value })} />
+                  <TextInput label="Teléfono" description="Incluí el código de país, por ejemplo +5491112345678." type="tel" value={values.vcard.phone} onChange={(value) => updateVCard({ phone: value })} />
+                  <TextInput label="Correo" description="Dirección de email, por ejemplo nombre@ejemplo.com." type="email" value={values.vcard.email} onChange={(value) => updateVCard({ email: value })} />
+                  <TextInput label="Sitio web" description="Dirección web del contacto, con https:// al principio." type="url" value={values.vcard.website} onChange={(value) => updateVCard({ website: value })} />
                 </>
               )}
 
               {format === 'email' && (
                 <>
-                  <TextInput label="Para" type="email" value={values.email.to} onChange={(value) => updateEmail({ to: value })} />
-                  <TextInput label="Asunto" value={values.email.subject} onChange={(value) => updateEmail({ subject: value })} />
-                  <TextArea label="Mensaje" value={values.email.body} onChange={(value) => updateEmail({ body: value })} />
+                  <TextInput label="Para" description="Dirección de email del destinatario." type="email" value={values.email.to} onChange={(value) => updateEmail({ to: value })} />
+                  <TextInput label="Asunto" description="Título del mensaje; podés dejarlo vacío." value={values.email.subject} onChange={(value) => updateEmail({ subject: value })} />
+                  <TextArea label="Mensaje" description="Texto del correo. Queda listo para enviar al abrir el QR." value={values.email.body} onChange={(value) => updateEmail({ body: value })} />
                 </>
               )}
 
               {format === 'phone' && (
                 <TextInput
                   label="Número"
+                  description="Incluí el código de país, por ejemplo +5491112345678."
                   type="tel"
                   value={values.phone}
                   placeholder="+5491112345678"
