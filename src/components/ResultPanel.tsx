@@ -79,6 +79,23 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
               </MetadataList>
             )}
 
+            {parsed.actions.length > 0 && (
+              <VStack gap={2}>
+                <Text type="label" color="secondary">Acciones rápidas</Text>
+                <HStack gap={2} wrap="wrap">
+                  {parsed.actions.map((action) => (
+                    <Button
+                      key={action.id}
+                      label={action.label}
+                      href={action.href}
+                      target={action.target}
+                      rel={action.target ? 'noopener noreferrer' : undefined}
+                    />
+                  ))}
+                </HStack>
+              </VStack>
+            )}
+
             {parsed.link && (
               <VStack gap={2}>
                 <Text type="label" color="secondary">URL completa</Text>

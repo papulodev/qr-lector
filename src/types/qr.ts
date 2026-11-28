@@ -11,10 +11,18 @@ export type QRResult = {
   location: QRLocation
 }
 
+export type ContextualAction = {
+  id: string
+  label: string
+  href: string
+  target?: '_blank'
+}
+
 export type ParsedResult = {
   type: string
   sub: string
   fields: Array<[string, string]>
+  actions: ContextualAction[]
   link?: string
   notes?: string[]
 }

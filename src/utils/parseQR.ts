@@ -1,4 +1,5 @@
 import type { ParsedResult } from '../types/qr'
+import { getContextualActions } from './contextualActions'
 
 export function unesc(s: string) {
   return s.replace(/\\(.)/g, '$1')
@@ -19,7 +20,7 @@ export function parseQR(d: string): ParsedResult {
       const notes: string[] = []
       if (u.protocol === 'http:') notes.push('El enlace no usa HTTPS: la conexión no está cifrada.')
       if (u.hostname.includes('xn--')) notes.push('El dominio usa caracteres especiales. Verificá que sea el sitio que esperás.')
-      return { type: 'Enlace web', sub: u.hostname, fields: f, link: u.href, notes }
+      return { type: 'Enlace web', sub: u.hostname, fields: f, actions: [], link: u.href, notes }
     } catch {
       // cae a texto
     }
@@ -38,7 +39,7 @@ export function parseQR(d: string): ParsedResult {
     ]
     if (o.P) f.push(['Contraseña', o.P])
     if (o.H) f.push(['Red oculta', o.H === 'true' ? 'Sí' : 'No'])
-    return { type: 'Red Wi-Fi', sub: o.S || '', fields: f }
+    return { type: 'Red Wi-Fi', sub: o.S || '', fields: f, actions: [] }
   }
   if (/^BEGIN:VCARD/i.test(t)) {
     const names: Record<string, string> = {
@@ -57,7 +58,7 @@ export function parseQR(d: string): ParsedResult {
         f.push([names[mm[1]], mm[2].replace(/;/g, ' ').trim()])
       }
     })
-    return { type: 'Contacto', sub: 'Tarjeta vCard', fields: f }
+    return { type: 'Contacto', sub: 'Tarjeta vCard', fields: f, actions: [] }
   }
   if (/^mailto:/i.test(t)) {
     const rest = t.slice(7)
@@ -66,9 +67,11 @@ export function parseQR(d: string): ParsedResult {
     const f: Array<[string, string]> = [['Para', decodeURIComponent(a)]]
     if (p.get('subject')) f.push(['Asunto', p.get('subject') as string])
     if (p.get('body')) f.push(['Mensaje', p.get('body') as string])
-    return { type: 'Correo electrónico', sub: decodeURIComponent(a), fields: f }
+    return { type: 'Correo electrónico', sub: decodeURIComponent(a), fields: f, actions: getContextualActions(t) }
   }
-  if (/^tel:/i.test(t)) return { type: 'Teléfono', sub: t.slice(4), fields: [['Número', t.slice(4)]] }
+  if (/^tel:/i.test(t)) {
+    return { type: 'Teléfono', sub: t.slice(4), fields: [['Número', t.slice(4)]], actions: getContextualActions(t) }
+  }
   if (/^sms(?:to)?:/i.test(t)) {
     const cleaned = t.replace(/^sms(?:to)?:/i, '')
     const parts = cleaned.split(/[:?]/)
@@ -78,12 +81,17 @@ export function parseQR(d: string): ParsedResult {
       const msg = decodeURIComponent(parts.slice(1).join(':').replace(/^body=/, ''))
       if (msg) f.push(['Mensaje', msg])
     }
-    return { type: 'SMS', sub: n, fields: f }
+    return { type: 'SMS', sub: n, fields: f, actions: getContextualActions(t) }
   }
   if (/^geo:/i.test(t)) {
     const coord = t.slice(4).split('?')[0]
     const [lat, lng] = coord.split(',')
-    return { type: 'Ubicación', sub: lat + ', ' + lng, fields: [['Latitud', lat], ['Longitud', lng]] }
+    return {
+      type: 'Ubicación',
+      sub: lat + ', ' + lng,
+      fields: [['Latitud', lat], ['Longitud', lng]],
+      actions: getContextualActions(t),
+    }
   }
-  return { type: 'Texto', sub: 'Sin formato reconocido', fields: [] }
+  return { type: 'Texto', sub: 'Sin formato reconocido', fields: [], actions: [] }
 }
