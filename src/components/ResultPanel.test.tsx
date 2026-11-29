@@ -38,6 +38,9 @@ describe('ResultPanel contextual actions', () => {
     act(() => root.unmount())
     container.remove()
     clickSpy.mockRestore()
+    Reflect.deleteProperty(navigator, 'share')
+    Reflect.deleteProperty(navigator, 'canShare')
+    Reflect.deleteProperty(navigator, 'clipboard')
   })
 
   async function render(data: string) {
@@ -85,6 +88,41 @@ describe('ResultPanel contextual actions', () => {
     await render('texto suelto')
 
     expect(container.textContent).not.toContain('Acciones rápidas')
+  })
+
+  function shareButton() {
+    return Array.from(container.querySelectorAll('button'))
+      .find((element) => element.textContent?.includes('Compartir'))
+  }
+
+  it('shares the scanned text and link with the native share sheet', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+
+    await render('https://example.com/qr')
+
+    expect(shareButton()).toBeDefined()
+    await act(async () => { shareButton()?.click() })
+
+    expect(share).toHaveBeenCalledWith({
+      title: 'Resultado de QR',
+      text: 'https://example.com/qr',
+      url: 'https://example.com/qr',
+    })
+  })
+
+  it('copies the content when Web Share is not available', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+
+    await render('texto suelto')
+
+    expect(shareButton()).toBeDefined()
+    await act(async () => { shareButton()?.click() })
+
+    expect(writeText).toHaveBeenCalledWith('texto suelto')
+    expect(container.textContent).toContain('Contenido copiado al portapapeles')
   })
 
   it('downloads the scanned vCard as a .vcf named after the contact', async () => {
