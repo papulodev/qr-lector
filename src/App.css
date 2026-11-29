@@ -2,6 +2,20 @@
   margin-inline: auto;
 }
 
+/* Applied briefly by useColorMode so a manual switch crossfades instead of flashing. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      fill 180ms ease !important;
+  }
+}
+
 /* Layout details that Astryx components do not expose as props. */
 [data-qr-canvas] {
   display: block;
