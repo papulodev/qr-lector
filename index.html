@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var mode = localStorage.getItem('color-scheme')
+        if (mode === 'light' || mode === 'dark') {
+          document.documentElement.setAttribute('data-theme', mode)
+          var meta = document.querySelector('meta[name="color-scheme"]')
+          if (meta) meta.content = mode
+        }
+      } catch (_) {}
+    </script>
     <title>qr-lector</title>
   </head>
   <body>
