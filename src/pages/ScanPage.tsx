@@ -8,6 +8,7 @@ import ResultPanel from '../components/ResultPanel'
 import ResultsList from '../components/ResultsList'
 import HistoryPanel from '../components/HistoryPanel'
 import ConfirmOpenModal from '../components/ConfirmOpenModal'
+import { copyText } from '../utils/clipboard'
 import { decodeImageMultiple } from '../utils/decodeQR'
 import { parseQR } from '../utils/parseQR'
 import { saveToHistory } from '../utils/history'
@@ -154,22 +155,8 @@ function ScanPage() {
   const copyContent = async () => {
     const result = results[selectedIndex]
     if (!result) return
-    try {
-      await navigator.clipboard.writeText(result.data)
-      setCopied('Contenido copiado')
-    } catch {
-      try {
-        const ta = document.createElement('textarea')
-        ta.value = result.data
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-        setCopied('Contenido copiado')
-      } catch {
-        setCopied('No se pudo copiar. Seleccioná el texto a mano.')
-      }
-    }
+    const ok = await copyText(result.data)
+    setCopied(ok ? 'Contenido copiado' : 'No se pudo copiar. Seleccioná el texto a mano.')
   }
 
   const requestOpen = (url: string) => {

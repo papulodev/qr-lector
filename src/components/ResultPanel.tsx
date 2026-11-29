@@ -8,6 +8,7 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Section } from '@astryxdesign/core/Section'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import type { ParsedResult, QRResult } from '../types/qr'
+import { copyText } from '../utils/clipboard'
 import { downloadTextFile } from '../utils/fileDownload'
 import { getHostname, isShortenedUrl } from '../utils/urlSafety'
 
@@ -25,25 +26,9 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
 
   const copyLink = async () => {
     if (!parsed?.link) return
-    try {
-      await navigator.clipboard.writeText(parsed.link)
-      setLinkCopied('Enlace copiado')
-      setTimeout(() => setLinkCopied(''), 2000)
-    } catch {
-      try {
-        const ta = document.createElement('textarea')
-        ta.value = parsed.link
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-        setLinkCopied('Enlace copiado')
-        setTimeout(() => setLinkCopied(''), 2000)
-      } catch {
-        setLinkCopied('No se pudo copiar')
-        setTimeout(() => setLinkCopied(''), 2000)
-      }
-    }
+    const ok = await copyText(parsed.link)
+    setLinkCopied(ok ? 'Enlace copiado' : 'No se pudo copiar')
+    setTimeout(() => setLinkCopied(''), 2000)
   }
 
   const isShort = parsed?.link ? isShortenedUrl(parsed.link) : false
