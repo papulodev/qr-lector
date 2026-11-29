@@ -10,6 +10,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import type { ParsedResult, QRResult } from '../types/qr'
 import { copyText } from '../utils/clipboard'
 import { downloadTextFile } from '../utils/fileDownload'
+import { shareResult } from '../utils/shareResult'
 import { getHostname, isShortenedUrl } from '../utils/urlSafety'
 
 interface ResultPanelProps {
@@ -23,6 +24,7 @@ interface ResultPanelProps {
 
 function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: ResultPanelProps) {
   const [linkCopied, setLinkCopied] = useState('')
+  const [shareStatus, setShareStatus] = useState('')
 
   const copyLink = async () => {
     if (!parsed?.link) return
@@ -31,8 +33,21 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
     setTimeout(() => setLinkCopied(''), 2000)
   }
 
+  const share = async () => {
+    if (!result) return
+    const outcome = await shareResult(result.data, parsed?.link)
+    const message = {
+      shared: 'Contenido compartido',
+      copied: 'Contenido copiado al portapapeles',
+      cancelled: '',
+      error: 'No se pudo compartir ni copiar',
+    }[outcome]
+    setShareStatus(message)
+    setTimeout(() => setShareStatus(''), 3000)
+  }
+
   const isShort = parsed?.link ? isShortenedUrl(parsed.link) : false
-  const copyStatus = [copied, linkCopied].filter(Boolean).join(' · ')
+  const actionStatus = [copied, linkCopied, shareStatus].filter(Boolean).join(' · ')
   const download = parsed?.download
 
   return (
@@ -130,6 +145,7 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
 
             <HStack gap={2} wrap="wrap">
               <Button label="Copiar contenido" variant="primary" onClick={onCopy} />
+              <Button label="Compartir" onClick={share} />
               {parsed.link && (
                 <>
                   <Button label="Abrir enlace" onClick={() => onRequestOpen(parsed.link!)} />
@@ -140,7 +156,7 @@ function ResultPanel({ result, error, parsed, copied, onCopy, onRequestOpen }: R
 
             <VStack gap={0.5}>
               <Text type="supporting" color="accent" role="status" aria-live="polite">
-                {copyStatus}
+                {actionStatus}
               </Text>
               <Text type="supporting" color="secondary">
                 Versión QR {result.version} · {result.data.length} caracteres
