@@ -32,6 +32,7 @@ class FakeImage {
 const fakeContext = {
   lineWidth: 0,
   strokeStyle: '',
+  fillStyle: '',
   clearRect: vi.fn(),
   drawImage: vi.fn(),
   beginPath: vi.fn(),
@@ -39,6 +40,12 @@ const fakeContext = {
   lineTo: vi.fn(),
   closePath: vi.fn(),
   stroke: vi.fn(),
+  fillRect: vi.fn(),
+  strokeRect: vi.fn(),
+  save: vi.fn(),
+  restore: vi.fn(),
+  translate: vi.fn(),
+  rotate: vi.fn(),
   getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
     data: new Uint8ClampedArray(width * height * 4),
     width,
@@ -178,5 +185,59 @@ describe('ScanPage image loading', () => {
       secondResult!.click()
     })
     expect(document.body.textContent).toContain(secondData)
+  })
+
+  it('permite rotar y recortar la imagen antes de escanear', async () => {
+    const croppedData = 'https://example.com/recortado'
+    mockJsQR.mockReturnValue({
+      data: croppedData,
+      version: 2,
+      location: {
+        topLeftCorner: { x: 0, y: 0 },
+        topRightCorner: { x: 10, y: 0 },
+        bottomRightCorner: { x: 10, y: 10 },
+        bottomLeftCorner: { x: 0, y: 10 },
+      },
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,fake')
+
+    await act(async () => {
+      root.render(<ScanPage />)
+    })
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [imageFile()], configurable: true })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    const rotateLeft = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Rotar -90°'))
+    const rotateRight = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Rotar +90°'))
+    const cropBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Recortar'))
+    expect(rotateLeft).toBeDefined()
+    expect(rotateRight).toBeDefined()
+    expect(cropBtn).toBeDefined()
+
+    await act(async () => {
+      rotateRight!.click()
+    })
+    expect(fakeContext.drawImage).toHaveBeenCalled()
+
+    await act(async () => {
+      cropBtn!.click()
+    })
+
+    const scanCrop = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Escanear recorte'))
+    const cancelCrop = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Cancelar recorte'))
+    expect(scanCrop).toBeDefined()
+    expect(cancelCrop).toBeDefined()
+    expect(document.body.textContent).toContain('Arrastrá para ajustar el área')
+
+    await act(async () => {
+      scanCrop!.click()
+    })
+
+    expect(document.body.textContent).toContain(croppedData)
+    expect(mockJsQR).toHaveBeenCalled()
   })
 })

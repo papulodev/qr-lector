@@ -86,9 +86,9 @@ function maskLocation(
   }
 }
 
-export function decodeImageMultiple(img: HTMLImageElement): QRResult[] {
-  const imageWidth = img.width
-  const imageHeight = img.height
+export function decodeImageMultiple(img: CanvasImageSource): QRResult[] {
+  const imageWidth = img instanceof HTMLImageElement ? img.naturalWidth || img.width : (img as HTMLCanvasElement).width
+  const imageHeight = img instanceof HTMLImageElement ? img.naturalHeight || img.height : (img as HTMLCanvasElement).height
   const maxDimension = Math.max(imageWidth, imageHeight)
   if (!maxDimension) return []
 
