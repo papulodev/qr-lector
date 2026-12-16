@@ -11,7 +11,7 @@ import ResultsList from '../components/ResultsList'
 import HistoryPanel from '../components/HistoryPanel'
 import ConfirmOpenModal from '../components/ConfirmOpenModal'
 import { copyText } from '../utils/clipboard'
-import { decodeImageMultiple } from '../utils/decodeQR'
+import { decodeImageMultipleAsync } from '../utils/decodeQR'
 import { parseQR } from '../utils/parseQR'
 import { saveToHistory } from '../utils/history'
 import type { QRResult } from '../types/qr'
@@ -124,36 +124,56 @@ function ScanPage() {
     return Math.min(1, 800 / maxDim)
   }, [])
 
-  const scanSource = useCallback((source: CanvasImageSource) => {
-    const decoded = decodeImageMultiple(source)
-    setResults(decoded)
-    setSelectedIndex(0)
-    setCopied('')
-    if (decoded.length === 0) {
-      setError('No encontramos un código QR en la imagen. Probá con una foto más nítida y que el QR ocupe buena parte del encuadre.')
-      return decoded
-    }
+  const scanRequestRef = useRef(0)
+  const [isScanning, setIsScanning] = useState(false)
+
+  const scanSource = useCallback(async (source: CanvasImageSource) => {
+    const request = ++scanRequestRef.current
+    setIsScanning(true)
     setError('')
-    decoded.forEach((result) => {
-      const parsedHit = parseQR(result.data)
-      saveToHistory({
-        data: result.data,
-        parsedType: parsedHit.type,
-        parsedSub: parsedHit.sub,
-        link: parsedHit.link,
+    setCopied('')
+    try {
+      const decoded = await decodeImageMultipleAsync(source)
+      if (request !== scanRequestRef.current) return decoded
+      setResults(decoded)
+      setSelectedIndex(0)
+      if (decoded.length === 0) {
+        setError('No encontramos un código QR en la imagen. Probá con una foto más nítida y que el QR ocupe buena parte del encuadre.')
+        return decoded
+      }
+      decoded.forEach((result) => {
+        const parsedHit = parseQR(result.data)
+        saveToHistory({
+          data: result.data,
+          parsedType: parsedHit.type,
+          parsedSub: parsedHit.sub,
+          link: parsedHit.link,
+        })
       })
-    })
-    setHistoryKey((k) => k + 1)
-    return decoded
+      setHistoryKey((k) => k + 1)
+      return decoded
+    } catch {
+      if (request !== scanRequestRef.current) return []
+      setResults([])
+      setSelectedIndex(0)
+      setError('No se pudo leer la imagen. Probá con otra foto.')
+      return []
+    } finally {
+      if (request === scanRequestRef.current) setIsScanning(false)
+    }
   }, [])
 
-  const processImage = useCallback((img: HTMLImageElement) => {
+  const processImage = useCallback(async (img: HTMLImageElement) => {
     setHasImg(true)
     setCropMode(false)
     setCropRect(null)
-    const decoded = scanSource(img)
-    previewRef.current = { img, results: decoded }
+    previewRef.current = { img, results: [] }
     setPreviewVersion((version) => version + 1)
+    const decoded = await scanSource(img)
+    if (previewRef.current?.img === img) {
+      previewRef.current = { img, results: decoded }
+      setPreviewVersion((version) => version + 1)
+    }
   }, [scanSource])
 
   const handleFile = useCallback((f: File) => {
@@ -273,8 +293,8 @@ function ScanPage() {
     ctx.rotate(radians)
     ctx.drawImage(img, -img.width / 2, -img.height / 2)
     const rotated = new Image()
-    rotated.onload = () => {
-      const decoded = scanSource(rotated)
+    rotated.onload = async () => {
+      const decoded = await scanSource(rotated)
       previewRef.current = { img: rotated, results: decoded }
       setCropMode(false)
       setCropRect(null)
@@ -310,8 +330,8 @@ function ScanPage() {
     if (!ctx) return
     ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, off.width, off.height)
     const cropped = new Image()
-    cropped.onload = () => {
-      const decoded = scanSource(cropped)
+    cropped.onload = async () => {
+      const decoded = await scanSource(cropped)
       previewRef.current = { img: cropped, results: decoded }
       setCropMode(false)
       setCropRect(null)
@@ -453,6 +473,11 @@ function ScanPage() {
           {hasImg && (
             <Section padding={4} aria-label="Vista previa de la imagen">
               <VStack gap={3} hAlign="center">
+                {isScanning && (
+                  <Text type="supporting" color="secondary" role="status" aria-live="polite">
+                    Escaneando imagen...
+                  </Text>
+                )}
                 <canvas
                   data-qr-canvas=""
                   ref={canvasRef}
