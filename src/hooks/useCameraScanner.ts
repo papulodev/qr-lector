@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { QRResult } from '../types/qr'
-import { decodePixels } from '../utils/decodeQR'
+import { decodePixelsAsync } from '../utils/decodeQR'
 
 export type FacingMode = 'user' | 'environment'
 export type CameraStatus = 'idle' | 'starting' | 'scanning' | 'error'
@@ -37,6 +37,7 @@ export function useCameraScanner(onDetect: (result: QRResult) => void) {
   const mountedRef = useRef(true)
   const facingModeRef = useRef<FacingMode>('environment')
   const onDetectRef = useRef(onDetect)
+  const decodingRef = useRef(false)
 
   const [status, setStatus] = useState<CameraStatus>('idle')
   const [error, setError] = useState('')
@@ -60,7 +61,7 @@ export function useCameraScanner(onDetect: (result: QRResult) => void) {
   }, [])
 
   const scanFrame = useCallback(() => {
-    if (!mountedRef.current) return
+    if (!mountedRef.current || decodingRef.current) return
     const video = videoRef.current
     if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
     if (!video.videoWidth || !video.videoHeight) return
@@ -76,11 +77,17 @@ export function useCameraScanner(onDetect: (result: QRResult) => void) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     ctx.drawImage(video, 0, 0, width, height)
-    const result = decodePixels(ctx.getImageData(0, 0, width, height).data, width, height)
-    if (!result) return
-
-    onDetectRef.current(result)
-    stop()
+    const imageData = ctx.getImageData(0, 0, width, height)
+    decodingRef.current = true
+    void decodePixelsAsync(imageData.data, width, height)
+      .then((result) => {
+        if (!mountedRef.current || !result) return
+        onDetectRef.current(result)
+        stop()
+      })
+      .finally(() => {
+        decodingRef.current = false
+      })
   }, [stop])
 
   const start = useCallback(
